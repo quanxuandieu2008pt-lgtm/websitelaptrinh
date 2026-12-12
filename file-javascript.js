@@ -1224,7 +1224,8 @@ end.`
 
 const advancedModelIds = [
     "recursion", "backtracking", "quick-sort", "counting-sort", "heap",
-    "max-heap", "min-heap", "priority-max", "priority-min", "top-k", "segment-tree"
+    "max-heap", "min-heap", "priority-max", "priority-min", "top-k", "segment-tree",
+    "brute-force", "sentinel-search"
 ];
 const minHeapPythonCode = `import heapq
 
@@ -1393,6 +1394,25 @@ public class Main {
 }`;
 const advancedModelCodeExamples = {
     python: {
+        "brute-force": `values = [2, 7, 11, 15, 3]
+target = 18
+pair = None
+for i in range(len(values)):
+    for j in range(i + 1, len(values)):
+        if values[i] + values[j] == target:
+            pair = (i, j)
+            break
+    if pair is not None:
+        break
+print("pair:", pair)`,
+        "sentinel-search": `values = [4, 8, 12, 17, 21]
+target = 17
+length = len(values)
+values.append(target)
+index = 0
+while values[index] != target:
+    index += 1
+print("index:", index if index < length else -1)`,
         recursion: `def factorial(n):
     if n <= 1:
         return 1
@@ -1470,6 +1490,32 @@ build(1, 0, len(values) - 1)
 print(query(1, 0, len(values) - 1, 2, 5))`
     },
     cpp: {
+        "brute-force": `#include <iostream>
+#include <vector>
+int main() {
+    std::vector<int> values{2, 7, 11, 15, 3};
+    int target = 18;
+    bool found = false;
+    for (int i = 0; i < values.size() && !found; ++i)
+        for (int j = i + 1; j < values.size(); ++j)
+            if (values[i] + values[j] == target) {
+                std::cout << "pair: (" << i << ", " << j << ")";
+                found = true;
+                break;
+            }
+    if (!found) std::cout << "pair: NOT FOUND";
+}`,
+        "sentinel-search": `#include <iostream>
+#include <vector>
+int main() {
+    std::vector<int> values{4, 8, 12, 17, 21};
+    int target = 17;
+    const std::size_t length = values.size();
+    values.push_back(target);
+    std::size_t index = 0;
+    while (values[index] != target) ++index;
+    std::cout << "index: " << (index < length ? static_cast<int>(index) : -1);
+}`,
         recursion: `#include <iostream>
 int factorial(int n) {
     if (n <= 1) return 1;
@@ -1558,6 +1604,32 @@ int main() {
 }`
     },
     pascal: {
+        "brute-force": `{$mode objfpc}
+program BruteForcePair;
+const Values: array[0..4] of Integer = (2, 7, 11, 15, 3);
+var I, J, Target: Integer;
+    Found: Boolean;
+begin
+  Target := 18; Found := False;
+  for I := Low(Values) to High(Values) do begin
+    if Found then Break;
+    for J := I + 1 to High(Values) do
+      if Values[I] + Values[J] = Target then begin
+        WriteLn('pair: (', I, ', ', J, ')'); Found := True; Break;
+      end;
+  end;
+  if not Found then WriteLn('pair: NOT FOUND');
+end.`,
+        "sentinel-search": `{$mode objfpc}
+program SentinelSearch;
+var Values: array[0..5] of Integer = (4, 8, 12, 17, 21, 0);
+    Target, Length, Index: Integer;
+begin
+  Target := 17; Length := 5; Values[Length] := Target; Index := 0;
+  while Values[Index] <> Target do Inc(Index);
+  if Index < Length then WriteLn('index: ', Index)
+  else WriteLn('index: -1');
+end.`,
         recursion: `{$mode objfpc}
 program RecursiveFactorial;
 function Factorial(N: Integer): Int64;
@@ -1663,6 +1735,25 @@ begin
 end.`
     },
     java: {
+        "brute-force": `class Main {
+    public static void main(String[] args) {
+        int[] values = {2, 7, 11, 15, 3};
+        int target = 18, left = -1, right = -1;
+        for (int i = 0; i < values.length && left == -1; i++)
+            for (int j = i + 1; j < values.length; j++)
+                if (values[i] + values[j] == target) { left = i; right = j; break; }
+        System.out.println(left == -1 ? "pair: NOT FOUND" : "pair: (" + left + ", " + right + ")");
+    }
+}`,
+        "sentinel-search": `class Main {
+    public static void main(String[] args) {
+        int[] values = {4, 8, 12, 17, 21, 0};
+        int target = 17, length = values.length - 1, index = 0;
+        values[length] = target;
+        while (values[index] != target) index++;
+        System.out.println("index: " + (index < length ? index : -1));
+    }
+}`,
         recursion: `public class Main {
     static long factorial(int n) {
         if (n <= 1) return 1;
@@ -1771,6 +1862,27 @@ function getSimulationCodeLineIndex() {
     if (isAdvancedModel()) {
         const frame = algorithmFrames[algorithmFrameIndex];
         if (!frame) return null;
+        if (activeModel === "brute-force") {
+            if (frame.left === null) return null;
+            return findSimulationCodeLine(
+                "if values[i] + values[j] == target",
+                "if (values[i] + values[j] == target)",
+                "if (values[i] + values[j] == target)",
+                "if Values[I] + Values[J] = Target then"
+            );
+        }
+        if (activeModel === "sentinel-search") {
+            if (frame.action === "append") {
+                return findSimulationCodeLine("values.append(target)", "values.push_back(target)", "values[length] = target", "Values[Length] := Target");
+            }
+            if (frame.action === "compare") {
+                return findSimulationCodeLine("while values[index] != target", "while (values[index] != target)", "while (values[index] != target)", "while Values[Index] <> Target");
+            }
+            if (frame.action === "found" || frame.action === "missing") {
+                return findSimulationCodeLine("index < length", "index < length", "index < length", "Index < Length");
+            }
+            return null;
+        }
         if (activeModel === "recursion") {
             return frame.message.includes("điều kiện dừng")
                 ? findSimulationCodeLine("if n <= 1", "if (n <= 1)")
@@ -2421,6 +2533,24 @@ const modelInfo = {
 };
 
 Object.assign(modelInfo, {
+    "brute-force": {
+        title: "Vét cạn.<br><span>Kiểm tra mọi khả năng.</span>",
+        description: "Thử từng cặp phần tử để tìm hai số có tổng bằng mục tiêu; có thể nhập mục tiêu khác.",
+        idea: "Duyệt các cặp chỉ số i < j cho tới khi tìm thấy hoặc hết cặp.",
+        complexity: "O(n²) thời gian · O(1) bộ nhớ",
+        resource: "#tai-nguyen",
+        label: "VÉT CẠN · TÌM CẶP TỔNG",
+        formula: "for i: for j &gt; i: <span class=\"code-accent\">a[i] + a[j] == target</span>;"
+    },
+    "sentinel-search": {
+        title: "Tìm kiếm lính canh.<br><span>Dừng đúng lúc, không vượt biên.</span>",
+        description: "Thêm mục tiêu vào cuối dãy làm lính canh, rồi tìm tuần tự và kiểm tra kết quả.",
+        idea: "Lính canh bảo đảm vòng tìm dừng; so sánh vị trí với độ dài ban đầu để xác nhận tìm thấy.",
+        complexity: "O(n) thời gian · O(1) bộ nhớ phụ",
+        resource: "#tai-nguyen",
+        label: "TÌM TUẦN TỰ · CÓ LÍNH CANH",
+        formula: "while a[i] != target: i++;<br><span class=\"code-accent\">i &lt; original_length</span> ? found : missing;"
+    },
     recursion: {
         title: "Đệ quy.<br><span>Mỗi lời gọi là một khung mới.</span>",
         description: "Theo dõi lời gọi factorial(5) đi xuống điều kiện dừng rồi trả kết quả ngược lên.",
@@ -2591,6 +2721,10 @@ let pointerState = { left: 0, right: pointerValues.length - 1, target: 13, moves
 let linkedValues = [];
 let algorithmFrames = [];
 let algorithmFrameIndex = 0;
+const bruteForceValues = [2, 7, 11, 15, 3];
+let bruteForceTarget = 18;
+const sentinelValues = [4, 8, 12, 17, 21];
+let sentinelTarget = 17;
 
 function setStepLabel(step, total) {
     stepLabel.textContent = total === null ? `BƯỚC ${step}` : `BƯỚC ${step} / ${total}`;
@@ -2999,6 +3133,106 @@ function isAdvancedModel(model = activeModel) {
 }
 
 function createAlgorithmFrames(model) {
+    if (model === "brute-force") {
+        const frames = [{
+            kind: "brute-force",
+            values: [...bruteForceValues],
+            target: bruteForceTarget,
+            left: null,
+            right: null,
+            result: null,
+            message: "Thử lần lượt từng cặp chỉ số khác nhau."
+        }];
+        let result = null;
+        for (let left = 0; left < bruteForceValues.length && result === null; left += 1) {
+            for (let right = left + 1; right < bruteForceValues.length; right += 1) {
+                const sum = bruteForceValues[left] + bruteForceValues[right];
+                if (sum === bruteForceTarget) result = [left, right];
+                frames.push({
+                    kind: "brute-force",
+                    values: [...bruteForceValues],
+                    target: bruteForceTarget,
+                    left,
+                    right,
+                    result,
+                    message: result
+                        ? `Tìm thấy ${bruteForceValues[left]} + ${bruteForceValues[right]} = ${bruteForceTarget} tại cặp chỉ số (${left}, ${right}).`
+                        : `Thử cặp (${left}, ${right}): ${bruteForceValues[left]} + ${bruteForceValues[right]} = ${sum}, chưa khớp mục tiêu.`
+                });
+                if (result !== null) break;
+            }
+        }
+        if (result === null) {
+            frames.push({
+                kind: "brute-force",
+                values: [...bruteForceValues],
+                target: bruteForceTarget,
+                left: null,
+                right: null,
+                result: false,
+                message: `Đã thử hết mọi cặp; không có cặp nào có tổng bằng ${bruteForceTarget}.`
+            });
+        }
+        return frames;
+    }
+
+    if (model === "sentinel-search") {
+        const length = sentinelValues.length;
+        const values = [...sentinelValues, sentinelTarget];
+        const frames = [{
+            kind: "sentinel-search",
+            values: [...sentinelValues],
+            length,
+            target: sentinelTarget,
+            index: null,
+            sentinelAdded: false,
+            result: null,
+            action: null,
+            message: "Bắt đầu với dãy ban đầu; chưa thêm lính canh."
+        }];
+        frames.push({
+            kind: "sentinel-search",
+            values: [...values],
+            length,
+            target: sentinelTarget,
+            index: null,
+            sentinelAdded: true,
+            result: null,
+            action: "append",
+            message: `Thêm ${sentinelTarget} vào cuối dãy làm lính canh.`
+        });
+        let index = 0;
+        while (values[index] !== sentinelTarget) {
+            frames.push({
+                kind: "sentinel-search",
+                values: [...values],
+                length,
+                target: sentinelTarget,
+                index,
+                sentinelAdded: true,
+                result: null,
+                action: "compare",
+                message: `Vị trí ${index}: ${values[index]} khác ${sentinelTarget}; tiếp tục tìm.`
+            });
+            index += 1;
+        }
+        const found = index < length;
+        frames.push({
+            kind: "sentinel-search",
+            values: [...values],
+            length,
+            target: sentinelTarget,
+            index,
+            sentinelAdded: true,
+            result: found ? index : false,
+            action: found ? "found" : "missing",
+            message: found
+                ? `Tìm thấy ${sentinelTarget} tại vị trí ${index} trong dãy ban đầu.`
+                : `Dừng ở lính canh tại vị trí ${index}; ${sentinelTarget} không có trong dãy ban đầu.`
+        });
+        return frames;
+    }
+
     if (model === "recursion") {
         const frames = [];
         const stack = [];
@@ -3468,7 +3702,58 @@ function renderAlgorithmModel() {
     const frame = algorithmFrames[algorithmFrameIndex];
     modelCanvas.classList.add("is-2d");
     let board;
-    if (frame.kind === "recursion") {
+    if (frame.kind === "brute-force") {
+        board = document.createElement("div");
+        board.className = "algorithm-2d-board";
+        board.append(createAlgorithmCells(
+            "DÃY SỐ",
+            frame.values,
+            frame.left,
+            frame.right === null ? [] : [frame.right]
+        ));
+        const target = document.createElement("div");
+        target.className = "algo-result";
+        target.textContent = `Mục tiêu: ${frame.target}`;
+        board.append(target);
+        if (Array.isArray(frame.result)) {
+            const result = document.createElement("div");
+            result.className = "algo-result";
+            result.textContent = `Cặp tìm thấy: chỉ số (${frame.result.join(", ")}) · giá trị (${frame.result.map((index) => frame.values[index]).join(", ")})`;
+            board.append(result);
+        } else if (frame.result === false) {
+            const result = document.createElement("div");
+            result.className = "algo-result";
+            result.textContent = "Không tìm thấy cặp phù hợp.";
+            board.append(result);
+        }
+    } else if (frame.kind === "sentinel-search") {
+        board = document.createElement("div");
+        board.className = "algorithm-2d-board";
+        const values = frame.values.map((value, index) =>
+            frame.sentinelAdded && index === frame.length ? `${value} · lính canh` : String(value)
+        );
+        board.append(createAlgorithmCells(
+            frame.sentinelAdded ? "DÃY + LÍNH CANH" : "DÃY BAN ĐẦU",
+            values,
+            frame.index,
+            frame.sentinelAdded ? [frame.length] : []
+        ));
+        const target = document.createElement("div");
+        target.className = "algo-result";
+        target.textContent = `Giá trị cần tìm: ${frame.target}`;
+        board.append(target);
+        if (typeof frame.result === "number") {
+            const result = document.createElement("div");
+            result.className = "algo-result";
+            result.textContent = `Tìm thấy tại chỉ số ${frame.result}.`;
+            board.append(result);
+        } else if (frame.result === false) {
+            const result = document.createElement("div");
+            result.className = "algo-result";
+            result.textContent = "Chỉ gặp lính canh; không tìm thấy trong dãy ban đầu.";
+            board.append(result);
+        }
+    } else if (frame.kind === "recursion") {
         board = document.createElement("div");
         board.className = "algorithm-2d-board";
         const stack = document.createElement("div");
@@ -4045,7 +4330,13 @@ function renderModel() {
 
 function renderModelControls() {
     if (isAdvancedModel()) {
-        modelControls.innerHTML = "<p class=\"model-hint\">Mô phỏng 2D: dùng “Từng bước”, “Lùi bước” hoặc “Chạy tự động”; mã Python/C++ tương ứng hiển thị bên dưới.</p>";
+        if (activeModel === "brute-force") {
+            modelControls.innerHTML = `<label for="brute-force-target">Tổng mục tiêu <input id="brute-force-target" type="number" value="${bruteForceTarget}" min="-999" max="999"></label><button class="control-button" type="button" data-action="apply-brute-force-target">Đặt mục tiêu</button><p class="model-hint">Dãy mẫu: [2, 7, 11, 15, 3]. Mô phỏng lần lượt mọi cặp chỉ số.</p>`;
+        } else if (activeModel === "sentinel-search") {
+            modelControls.innerHTML = `<label for="sentinel-target">Giá trị cần tìm <input id="sentinel-target" type="number" value="${sentinelTarget}" min="-999" max="999"></label><button class="control-button" type="button" data-action="apply-sentinel-target">Đặt mục tiêu</button><p class="model-hint">Dãy mẫu: [4, 8, 12, 17, 21]. Có thể thử cả giá trị không có trong dãy.</p>`;
+        } else {
+            modelControls.innerHTML = "<p class=\"model-hint\">Mô phỏng 2D: dùng “Từng bước”, “Lùi bước” hoặc “Chạy tự động”; mã Python/C++ tương ứng hiển thị bên dưới.</p>";
+        }
     } else if (activeModel === "binary-search") {
         modelControls.innerHTML = "<label for=\"search-target\">Số cần tìm <input id=\"search-target\" type=\"number\" value=\"22\" min=\"0\" max=\"99\"></label><button class=\"control-button\" type=\"button\" data-action=\"apply-binary-search\">Đặt số cần tìm</button><p class=\"model-hint\">Dãy số mẫu đã sắp xếp tăng dần.</p>";
     } else if (activeModel === "stack") {
@@ -4140,6 +4431,8 @@ function resetModel() {
     if (activeModel === "pointers") pointerState = { left: 0, right: pointerValues.length - 1, target: 13, moves: 0, result: null, action: null };
     if (["stack", "queue", "linked-list"].includes(activeModel)) lastDataStructureAction = null;
     if (activeModel === "linked-list") linkedValues = [4, 8, 12];
+    if (activeModel === "brute-force") bruteForceTarget = 18;
+    if (activeModel === "sentinel-search") sentinelTarget = 17;
     if (isAdvancedModel()) {
         algorithmFrames = createAlgorithmFrames(activeModel);
         algorithmFrameIndex = 0;
@@ -4375,6 +4668,22 @@ modelControls.addEventListener("click", (event) => {
 
     const actionButton = event.target.closest("[data-action]");
     if (!actionButton) return;
+    if (actionButton.dataset.action === "apply-brute-force-target" || actionButton.dataset.action === "apply-sentinel-target") {
+        const isBruteForce = actionButton.dataset.action === "apply-brute-force-target";
+        const input = modelControls.querySelector(isBruteForce ? "#brute-force-target" : "#sentinel-target");
+        const target = Number(input.value);
+        if (!input.value.trim() || !Number.isInteger(target) || target < -999 || target > 999) {
+            setStatus("Nhập mục tiêu là số nguyên từ -999 đến 999.");
+            return;
+        }
+        if (isBruteForce) bruteForceTarget = target;
+        else sentinelTarget = target;
+        modelStepHistory = [];
+        algorithmFrames = createAlgorithmFrames(activeModel);
+        algorithmFrameIndex = 0;
+        renderModel();
+        return;
+    }
     if (actionButton.dataset.action === "apply-binary-search") {
         const targetInput = modelControls.querySelector("#search-target");
         const target = Number(targetInput.value);
@@ -4548,7 +4857,8 @@ const quizTopicIds = [
     "bubble", "binary-search", "merge-sort", "stack", "queue", "graph", "pathfinding",
     "hash-table", "bst", "dp", "binary", "window", "modulo", "pointers", "linked-list",
     "recursion", "backtracking", "quick-sort", "counting-sort", "heap", "max-heap",
-    "min-heap", "priority-max", "priority-min", "top-k", "segment-tree"
+    "min-heap", "priority-max", "priority-min", "top-k", "segment-tree",
+    "brute-force", "sentinel-search"
 ];
 
 function shuffleQuizItems(items) {
@@ -4649,6 +4959,55 @@ function createQuizQuestion(index) {
             targetIndex,
             [middle, targetIndex - 1, targetIndex + 1, values.length - 1 - targetIndex],
             `Dãy đã sắp xếp; giá trị ${target} nằm ở chỉ số ${targetIndex}.`
+        );
+    }
+
+    if (topic === "brute-force") {
+        const values = createQuizArray(random, 6, 25);
+        const target = variant % 2 === 0
+            ? values[Math.floor(random() * values.length)] + values[Math.floor(random() * values.length)]
+            : values.reduce((sum, value) => sum + value, 0) + 1;
+        let pair = null;
+        for (let left = 0; left < values.length && pair === null; left += 1) {
+            for (let right = left + 1; right < values.length; right += 1) {
+                if (values[left] + values[right] === target) {
+                    pair = [left, right];
+                    break;
+                }
+            }
+        }
+        const answer = pair ? `(${pair.join(", ")})` : "NOT FOUND";
+        const alternatives = [
+            "NOT FOUND",
+            "(0, 1)",
+            `(${values.length - 2}, ${values.length - 1})`,
+            pair ? `(${pair[1]}, ${pair[0]})` : "(1, 2)"
+        ];
+        return makeQuizQuestion(
+            topic,
+            `Dãy ${formatQuizArray(values)} có cặp chỉ số i < j nào đầu tiên (duyệt theo thứ tự) có tổng bằng ${target}?`,
+            answer,
+            alternatives,
+            pair
+                ? `Vét cạn kiểm tra các cặp theo thứ tự; cặp đầu tiên có tổng ${target} là (${pair.join(", ")}).`
+                : `Sau khi kiểm tra toàn bộ cặp chỉ số i < j, không có cặp nào có tổng ${target}.`
+        );
+    }
+
+    if (topic === "sentinel-search") {
+        const values = createQuizArray(random, 6, 50);
+        const target = variant % 2 === 0
+            ? values[Math.floor(random() * values.length)]
+            : 51 + Math.floor(random() * 30);
+        const foundIndex = values.indexOf(target);
+        return makeQuizQuestion(
+            topic,
+            `Tìm ${target} trong dãy ${formatQuizArray(values)} bằng tìm kiếm lính canh. Chỉ số 0-based trả về là gì?`,
+            foundIndex,
+            [foundIndex === -1 ? 0 : -1, 1, values.length],
+            foundIndex === -1
+                ? `Vòng lặp dừng ở lính canh tại chỉ số ${values.length}; vì chỉ số không nhỏ hơn độ dài ban đầu nên trả về -1.`
+                : `Giá trị ${target} nằm tại chỉ số ${foundIndex}, nhỏ hơn độ dài ban đầu ${values.length}.`
         );
     }
 
